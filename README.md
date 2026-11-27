@@ -59,7 +59,7 @@ The **GLS AI Answer** workflow receives and normalizes the customer question, co
 
 ### Screenshots
 
-The development repository contains screenshots of both dashboards and n8n workflows.
+The screenshots below show the employee and manager dashboards, along with the two n8n workflows.
 
 ![Employee request workspace](docs/screenshots/employee-request-workspace.png)
 ![Manager dashboard](docs/screenshots/manager-dashboard-overview.png)
