@@ -1,0 +1,313 @@
+{
+  "name": "GLS - Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gls-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -160,
+        48
+      ],
+      "id": "cd017421-3f54-4cfd-aa27-29d47bed85b4",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "becb580f-5614-4304-a2a7-2d86216f4b77",
+              "name": "name",
+              "value": "={{$json.body?.name || $json.body?.contactProperties?.visitor_name || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "3e17621d-42cc-4fd3-b2bf-c61697b89c0b",
+              "name": "email",
+              "value": "={{$json.body?.email || $json.body?.contactProperties?.visitor_email || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "41411507-8e79-40ee-97b3-b5924cdc5889",
+              "name": "phone",
+              "value": "={{$json.body?.phone || $json.body?.contactProperties?.visitor_phone || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "2187ea99-4571-476a-ac67-afd41fab879d",
+              "name": "selected_lodge",
+              "value": "={{$json.body?.selected_lodge || $json.body?.contactProperties?.selected_lodge || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "7b23b203-e8da-486f-ad7c-adedffa33c4b",
+              "name": "room_type",
+              "value": "={{$json.body?.room_type || $json.body?.contactProperties?.room_type || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "b4e47dc0-fe35-48e3-bd3c-f7bb2809ff5b",
+              "name": "booking_dates",
+              "value": "={{$json.body?.booking_dates || $json.body?.contactProperties?.booking_dates || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "332cb021-93c1-4847-a39b-795ad15515f8",
+              "name": "additional_information",
+              "value": "={{ $json.body?.additional_info ?? $json.body?.additional_information ?? $json.body?.contactProperties?.additional_info ?? $json.body?.contactProperties?.additional_information ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "3b0bf352-eb2b-49dc-808a-35569f17085c",
+              "name": "message",
+              "value": "={{\n  $json.body?.message ??\n  [\n    `Booking request for ${$json.body?.selected_lodge ?? \"unspecified lodge\"}`,\n    `Room: ${$json.body?.room_type ?? \"unspecified\"}`,\n    `Dates: ${$json.body?.booking_dates ?? \"not provided\"}`,\n    `Additional information: ${$json.body?.additional_info ?? \"None\"}`\n  ].join(\"\\n\")\n}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        48,
+        48
+      ],
+      "id": "a1a30b36-b5ab-4982-9b75-933d9fbabb5a",
+      "name": "Normalize Booking Input"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id AS contact_id\nFROM contacts\nWHERE email = '{{ ($node[\"Normalize Booking Input\"].json.email || \"\").trim().toLowerCase().replace(/'/g, \"\\\\'\") }}'\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        464,
+        48
+      ],
+      "id": "20ce6baf-6fff-40d1-b22f-9b62e9851717",
+      "name": "Find Contact ID"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO conversations (contact_id, status, last_message_at, created_at)\nVALUES ({{ $json.contact_id }}, 'open', NOW(), NOW());",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        672,
+        48
+      ],
+      "id": "8eb47d1a-837c-4ab4-9d36-ffd9bdf2be01",
+      "name": "Create Conversation"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id AS conversation_id\nFROM conversations\nWHERE contact_id = {{ $node[\"Find Contact ID\"].json.contact_id }}\nORDER BY id DESC\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        48
+      ],
+      "id": "b4706b47-63af-4cc8-9365-dedd8f1471eb",
+      "name": "Find Conversation ID"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO messages (conversation_id, direction, message_text)\nVALUES (\n  {{ $node[\"Find Conversation ID\"].json.conversation_id }},\n  'in',\n  '{{ ($node[\"Normalize Booking Input\"].json.message || \"\").replace(/'/g, \"\\\\'\") }}'\n);",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1088,
+        48
+      ],
+      "id": "99d13cb6-220b-4119-9577-e41a3ea47f03",
+      "name": "Store Incoming Message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $node[\"Normalize Booking Input\"].json.booking_dates || '';\nconst match = s.match(/(\\d{4}-\\d{2}-\\d{2}).*?(\\d{4}-\\d{2}-\\d{2})/);\n\nreturn [{\n  ...$json,\n  booking_start: match ? match[1] : null,\n  booking_end: match ? match[2] : null,\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        48
+      ],
+      "id": "41376bea-5e0f-41d3-ad3d-94b4d598f46a",
+      "name": "Parse Booking Dates"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO requests (\n  conversation_id,\n  contact_id,\n  lodge,\n  room_type,\n  booking_start,\n  booking_end,\n  additional_information,\n  request_type,\n  status,\n  priority\n)\nVALUES (\n  {{ $node[\"Find Conversation ID\"].json.conversation_id }},\n  {{ $node[\"Find Contact ID\"].json.contact_id }},\n  '{{ ($node[\"Normalize Booking Input\"].json.selected_lodge || \"\").replace(/'/g, \"\\\\'\") }}',\n  '{{ ($node[\"Normalize Booking Input\"].json.room_type || \"\").replace(/'/g, \"\\\\'\") }}',\n  {{ $json.booking_start ? \"'\" + $json.booking_start + \"'\" : \"NULL\" }},\n  {{ $json.booking_end ? \"'\" + $json.booking_end + \"'\" : \"NULL\" }},\n  '{{ ($node[\"Normalize Booking Input\"].json.additional_information || \"\").replace(/'/g, \"\\\\'\") }}',\n  'booking',\n  'new',\n  'medium'\n);",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1504,
+        48
+      ],
+      "id": "21696228-788f-4bf4-97b3-7bcc75209c77",
+      "name": "Create Booking Request"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO contacts (name, email, phone)\nVALUES (\n  '{{ $json.name.replace(/'/g, \"\\\\'\") }}',\n  '{{ $json.email.replace(/'/g, \"\\\\'\") }}',\n  '{{ $json.phone.replace(/'/g, \"\\\\'\") }}'\n)\nON DUPLICATE KEY UPDATE\n  name = VALUES(name),\n  phone = VALUES(phone),\n  updated_at = NOW();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        256,
+        48
+      ],
+      "id": "13d8989f-2da5-404b-84e5-f1975b0e4a7a",
+      "name": "Upsert Contact"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"success\",\n  \"message\": \"Thanks! Your booking request has been received. Our team will contact you shortly.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1712,
+        48
+      ],
+      "id": "e17ddc70-0a17-464b-9862-4b81461217fb",
+      "name": "Return Confirmation"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Booking Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Booking Input": {
+      "main": [
+        [
+          {
+            "node": "Upsert Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Contact ID": {
+      "main": [
+        [
+          {
+            "node": "Create Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Conversation": {
+      "main": [
+        [
+          {
+            "node": "Find Conversation ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Conversation ID": {
+      "main": [
+        [
+          {
+            "node": "Store Incoming Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Incoming Message": {
+      "main": [
+        [
+          {
+            "node": "Parse Booking Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Booking Dates": {
+      "main": [
+        [
+          {
+            "node": "Create Booking Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Booking Request": {
+      "main": [
+        [
+          {
+            "node": "Return Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Contact": {
+      "main": [
+        [
+          {
+            "node": "Find Contact ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "tags": []
+}

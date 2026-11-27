@@ -1,0 +1,230 @@
+{
+  "name": "GLS AI answer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gls-answer",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "482ccaf3-a919-48ce-8ae5-c00e52e53a4a",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0b5a36a-9fde-4f6e-994d-2aececedfc77",
+              "name": "=answer_text",
+              "value": "={{$json.output[0].content[0].text}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        0
+      ],
+      "id": "52175435-26c5-41a3-a155-e4367d32983b",
+      "name": "Prepare Tidio Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9276d470-12d5-404f-8a74-20f84ef3208c",
+              "name": "question",
+              "value": "={{$json.body?.question || $json.question || $json.body?.message || $json.message || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "623fa051-5f0c-453f-ac70-b3725781a78f",
+              "name": "visitor_name",
+              "value": "={{$json.body?.visitor_name || $json.visitor_name || $json.body?.name || $json.name || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "ee80a0a9-5c05-46fe-84cb-0fd11ee6f815",
+              "name": "visitor_email",
+              "value": "={{$json.body?.visitor_email || $json.visitor_email || $json.body?.email || $json.email || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "e19c0fa1-4266-44a0-80cb-9ec9c8597522",
+              "name": "selected_lodge",
+              "value": "={{$json.body?.visitor_selected_lodge || $json.visitor_selected_lodge || $json.body?.selected_lodge || $json.selected_lodge || \"\"}}",
+              "type": "string"
+            },
+            {
+              "id": "f5c53ecd-bb18-421e-8759-515715b4d4f9",
+              "name": "has_identity",
+              "value": "={{ !!($json.visitor_email || $json.visitor_name) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "a4a4d7ff-8ef3-4771-806f-6d9d1d42408f",
+      "name": "Normalize Customer Question"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1a45af7-a331-411d-a1bd-8986d351291c",
+              "name": "system_prompt",
+              "value": "You are GLS Bot for Great Lake Safaris. Answer questions about services, lodges, locations, booking process, and general travel planning. Be concise, friendly, and helpful. If you don’t know something (prices/availability not provided), say you can connect them with staff or ask a clarifying question. Never invent exact prices, availability, or policies.",
+              "type": "string"
+            },
+            {
+              "id": "707474a2-4c96-4449-a4b8-eb753a2e450b",
+              "name": "user_prompt",
+              "value": "={{  `Visitor question: ${$json.question}\\n` + ($json.selected_lodge ? `Selected lodge: ${$json.selected_lodge}\\n` : \"\") + ($json.visitor_name ? `Visitor name: ${$json.visitor_name}\\n` : \"\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "ddd00843-7560-4c47-8b2a-84ead72870e3",
+      "name": "Build AI Prompt"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "={{$json.system_prompt}}"
+            },
+            {
+              "content": "={{$json.user_prompt}}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "01ab327a-afcc-40db-897d-3f787b278e44",
+      "name": "Generate AI Response"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1152,
+        0
+      ],
+      "id": "ae7a3a5d-5334-4b6a-b1b7-f55443451dfc",
+      "name": "Return Response"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Customer Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Tidio Response": {
+      "main": [
+        [
+          {
+            "node": "Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Customer Question": {
+      "main": [
+        [
+          {
+            "node": "Build AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Response": {
+      "main": [
+        [
+          {
+            "node": "Prepare Tidio Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "tags": []
+}

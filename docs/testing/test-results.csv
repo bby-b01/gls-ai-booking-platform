@@ -1,0 +1,14 @@
+test_id,date,method,scenario,result,evidence,notes
+GLS-01,2026-11-10,manual,Tidio valid booking inquiry,PASS,User-verified n8n execution and dashboard,All five dashboard checks reported passed; execution ID not recorded
+GLS-02,2026-11-10,manual,Tidio second distinct booking inquiry,PASS,User-verified n8n execution and dashboard,Existing GLS-01 customer retained; execution ID not recorded
+GLS-07,2026-11-11,manual,Tidio invalid email and phone validation,PASS,User-confirmed live widget test,Invalid email and phone rejected; no premature GLS Intake execution; backend validation not covered
+GLS-08,2026-11-11,manual,Employee dashboard search and filtering,PASS,User-confirmed dashboard checks,Daniel #25 and Sarah #26 search; status and priority filters; clearing filters restored records without changes
+GLS-09,2026-11-11,manual,Employee assignment and reassignment,PASS,User-confirmed employee and manager dashboards,Assignment and reassignment persisted; manager dashboard displayed correct employee
+GLS-10,2026-11-11,manual,Internal note and request status priority update,PASS,User-confirmed employee and manager dashboards,Request #27 note persisted; status Pending and priority High persisted; manager view reflected changes
+GLS-03,2026-11-11,automated,Direct webhook booking and PHP API verification,PASS_FIELDS_ONLY,User-reported runner PASS and dashboard request #27,Existing runner did not verify booking dates or creation of a fresh record
+GLS-04,2026-11-11,manual,AI initial visitor question,TECHNICAL_PASS,User-confirmed Tidio and n8n execution,Content quality of first response not separately reviewed
+GLS-05,2026-11-11,manual,AI follow-up question and loop,TECHNICAL_PASS,User-confirmed Tidio and n8n executions,Second question triggered separate execution; content quality not separately reviewed
+GLS-06,2026-11-11,manual,AI uncertain price and availability response,PASS,User-supplied verbatim Tidio answer,No fabricated price or availability guarantee; advised contacting staff
+GLS-11,2026-11-11,manual,Manager dashboard reporting and attention flag,PASS,User-confirmed database cross-check,Metrics matched database; request #27 Pending High assigned and flagged
+GLS-A01,2026-11-11,automated,Fresh booking request verification,PASS_FIELDS_ONLY,User-reported CSV request #28,New request and selected fields verified; dates were subsequently checked separately through PHP API
+GLS-A02,2026-11-20,automated,Full booking field persistence verification,PASS,User-reported CSV request #29,Exactly one new request; all eight expected fields matched including start and end dates; elapsed 4366 ms

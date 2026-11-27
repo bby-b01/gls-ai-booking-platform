@@ -1,0 +1,62 @@
+[
+  {
+    "id": "GLS-03",
+    "name": "Alex Morgan Test",
+    "email": "gls-test-03@example.com",
+    "phone": "+256700000003",
+    "selected_lodge": "Test Lodge A",
+    "room_type": "Standard",
+    "booking_dates": "2027-02-10 to 2027-02-13",
+    "additional_info": "Two adults, vegetarian meals requested."
+  },
+  {
+    "id": "GLS-A01",
+    "name": "Jordan Lee Test",
+    "email": "gls-test-04@example.com",
+    "phone": "+256700000004",
+    "selected_lodge": "Test Lodge B",
+    "room_type": "Deluxe",
+    "booking_dates": "2027-03-04 to 2027-03-08",
+    "additional_info": "Airport transfer requested."
+  },
+  {
+    "id": "GLS-A02",
+    "name": "Taylor Kim Test",
+    "email": "gls-test-05@example.com",
+    "phone": "+256700000005",
+    "selected_lodge": "Test Lodge C",
+    "room_type": "Family",
+    "booking_dates": "2027-04-01 to 2027-04-06",
+    "additional_info": "Family of four, two children."
+  },
+  {
+    "id": "GLS-A03",
+    "name": "Casey Same Day Test",
+    "email": "gls-test-a03@example.com",
+    "phone": "+256700000103",
+    "selected_lodge": "Test Lodge A",
+    "room_type": "Standard",
+    "booking_dates": "2027-06-15 to 2027-06-15",
+    "additional_info": "Same-day range regression test."
+  },
+  {
+    "id": "GLS-A04",
+    "name": "Morgan Leap Year Test",
+    "email": "gls-test-a04@example.com",
+    "phone": "+256700000104",
+    "selected_lodge": "Test Lodge B",
+    "room_type": "Deluxe",
+    "booking_dates": "2028-02-28 to 2028-02-29",
+    "additional_info": "Leap-year regression test."
+  },
+  {
+    "id": "GLS-A05",
+    "name": "Riley Cross Year Test",
+    "email": "gls-test-a05@example.com",
+    "phone": "+256700000105",
+    "selected_lodge": "Test Lodge C",
+    "room_type": "Family",
+    "booking_dates": "2027-12-30 to 2028-01-02",
+    "additional_info": "Cross-year regression test."
+  }
+]
